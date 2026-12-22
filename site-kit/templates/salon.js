@@ -75,9 +75,9 @@
 
   /* ---- makeover: his real before-and-after reel, scrubbed by scroll.
      Frames are decoded ahead of time and neighbours are blended, so it glides between them instead of stepping ---- */
-  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d', { alpha: false }), A = $('.mo-a', sec), Z = $('.mo-b', sec), L = +sec.dataset.n, MIX = [[25.5, 36], [53.5, 64]], F = []; let asked = false, want = 0, pos = 0, moved = 0, key = '', said = -1;
+  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d', { alpha: false }), A = $('.mo-a', sec), Z = $('.mo-b', sec), L = +sec.dataset.n, MIX = [[21.5, 40]], F = []; let asked = false, want = 0, pos = 0, moved = 0, key = '', said = -1;
     const rest = w => { const m = MIX.find(([a, b]) => w > a && w < b); return m ? (w - m[0] < m[1] - w ? Math.floor(m[0]) : m[1]) : Math.round(w); };   // never stop halfway through a dissolve
-    const say = () => { const s = sm(seg(pos, 26, 36)); if (s === said) return; said = s; const lo = small() ? 0 : .13, d = small() ? 8 : 26, a = small() ? seg(s, 0, .48) : s, z = small() ? seg(s, .52, 1) : s;   /* phones share one spot, so one line leaves before the next arrives */
+    const say = () => { const s = sm(seg(pos, 22, 40)); if (s === said) return; said = s; const lo = small() ? 0 : .13, d = small() ? 8 : 26, a = small() ? seg(s, 0, .48) : s, z = small() ? seg(s, .52, 1) : s;   /* phones share one spot, so one line leaves before the next arrives */
       A.style.opacity = mix(1, lo, a); Z.style.opacity = mix(lo, 1, z); A.style.transform = `translateY(${-a * d}px)`; Z.style.transform = `translateY(${(1 - z) * d}px)`; };
     const near = i => { for (let d = 0; d < L; d++) { const f = F[i - d] || F[i + d]; if (f) return f; } };
     const draw = () => { const i = Math.min(L - 1, Math.floor(pos + .001)), f = Math.max(0, pos - i), a = near(i), b = f > .015 && i + 1 < L ? near(i + 1) : null, k = i + '|' + f.toFixed(2) + '|' + !!F[i] + !!F[i + 1]; if (!a || k === key) return; key = k;
