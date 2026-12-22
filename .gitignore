@@ -1,0 +1,13 @@
+# private working notes
+research/
+# source screenshots
+Screenshot*
+# local tooling
+.claude/
+.vercel
+.env*
+.DS_Store
+node_modules/
+# kit stock footage and build scratch, unused by the live site
+site-kit/stock/
+site-kit/work/

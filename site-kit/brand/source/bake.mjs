@@ -1,0 +1,3 @@
+import * as A from './art.mjs'; import {writeFileSync} from 'node:fs';
+const keys=['TW','TH','GW','GH','townLetters','townD','tagD','inTub','onHead','noseB','float','onTub','defs','dog1','dog2','dog3','tubBack','tubBody','rim'];
+writeFileSync(process.argv[2],`// logo-art.mjs : the logo as clean vector parts (baked from brand/source). Everything on the site draws from here.\n`+keys.map(k=>`export const ${k}=${JSON.stringify(A[k])};`).join('\n')+`\nexport const bub=${A.bub.toString().replace(/\$\{INK\}/g,'#1b1418')};\nexport const art=(o={})=>\`\${o.float===false?'':bub(float,'fl')}\${bub(noseB,'nb')}\${dog1}\${dog2}\${dog3}\${bub(onHead,'hd')}\${tubBody}\${rim}\${bub(inTub,'in')}\${bub(o.mark?onTub.filter(b=>b[0]>420&&b[0]<1000):onTub,'on')}\`;\n`);
