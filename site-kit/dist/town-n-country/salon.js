@@ -37,7 +37,7 @@
   const H = { intro: 0 }, M = {}, IW = 2000, IH = 2016;
   fits.push(() => { const s = slot.getBoundingClientRect(), o = pin.getBoundingClientRect(), W = pin.clientWidth, h = pin.clientHeight, k = Math.max(W / IW, h / IH);
     Object.assign(M, { W, h, x: s.left - o.left, y: s.top - o.top, w: s.width, sh: s.height, k, f: small() ? 10 : 15, py: small() ? .1 : .14 });
-    photo.style.width = IW * k + 'px'; photo.style.height = IH * k + 'px'; shade.style.cssText = `left:${M.x}px;top:${M.y}px;width:${M.w}px;height:${M.sh}px`; });
+    photo.style.width = IW * k + 'px'; photo.style.height = IH * k + 'px'; shade.style.cssText = `left:${M.x}px;top:${M.y}px;width:${M.w}px;height:${M.sh}px;border-radius:${M.w/2-1}px ${M.w/2-1}px 6px 6px`; });
   const inset = (x, y, w, h, r, b) => `inset(${y.toFixed(2)}px ${(M.W - x - w).toFixed(2)}px ${(M.h - y - h).toFixed(2)}px ${x.toFixed(2)}px round ${r.toFixed(2)}px ${r.toFixed(2)}px ${b.toFixed(2)}px ${b.toFixed(2)}px)`;
   const setMirror = p => { const q = io3(p), x = mix(M.x, 0, q), y = mix(M.y, 0, q), w = mix(M.w, M.W, q), h = mix(M.sh, M.h, q), f = M.f * (1 - q), r = (w / 2) * (1 - q) ** 1.15, open = q > .9995;
     const gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f, k = Math.max(gw / IW, gh / IH);
@@ -46,7 +46,7 @@
     photo.style.transform = `translate3d(${gx + (gw - IW * k) * .33}px,${gy + (gh - IH * k) * M.py}px,0) scale(${k / M.k})`; };
   scene(hero, (_, y) => { const sp = calm ? 0 : cl(y / (V * .95)); setMirror(Math.max(sp, H.intro));
     const c = seg(sp, .74, 1); dim.style.opacity = c; cap.style.opacity = c; if (!small()) cap.style.transform = `translateY(calc(-50% + ${(1 - c) * 50}px))`; else cap.style.transform = `translateY(${(1 - c) * 40}px)`;
-    copy.style.opacity = 1 - seg(sp, .1, .55); copy.style.transform = `translateY(${-sp * 90}px)`; copy.style.pointerEvents = sp > .4 ? 'none' : ''; });
+    copy.style.opacity = 1 - (small() ? seg(sp, .02, .22) : seg(sp, .03, .26));   /* gone before the growing mirror reaches it */ copy.style.transform = `translateY(${-sp * 90}px)`; copy.style.pointerEvents = sp > .4 ? 'none' : ''; });
 
   /* ---- soap bubbles that pop when touched ---- */
   if (!calm) (() => { const cv = $('#suds'), x = cv.getContext('2d'); let W, Hh, R, on = true, last = 0; const N = small() ? 8 : touch ? 11 : 17, B = [], P = []; let mx = -999, my = -999;
@@ -88,7 +88,8 @@
     ticks.push((dt, t) => { const s = scenes.find(s => s.el === sec); if (!s.on) { pos = want; return false; }
       const goal = t - moved > 140 ? Math.round(want) : want; pos += (goal - pos) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - pos) < .01) pos = goal; draw(); return pos !== Math.round(want); });
     scene(sec, p => { const w = (p < .36 ? mix(0, 12, p / .36) : p < .54 ? mix(12, 22, seg(p, .36, .54)) : mix(22, N - 1, seg(p, .54, .96))) / by; if (w !== want) { want = w; moved = performance.now(); }
-      const s = sm(seg(p, .38, .54)), lo = small() ? 0 : .13; A.style.opacity = mix(1, lo, s); Z.style.opacity = mix(lo, 1, s); A.style.transform = `translateY(${-s * 26}px)`; Z.style.transform = `translateY(${(1 - s) * 26}px)`; }); })();
+      const s = sm(seg(p, .38, .54)), lo = small() ? 0 : .13; d = small() ? 8 : 26, a = small() ? seg(s, 0, .48) : s, z = small() ? seg(s, .52, 1) : s;   /* phones share one spot, so one line leaves before the next arrives */
+      A.style.opacity = mix(1, lo, a); Z.style.opacity = mix(lo, 1, z); A.style.transform = `translateY(${-a * d}px)`; Z.style.transform = `translateY(${(1 - z) * d}px)`; }); })();
 
   /* ---- worries: accordion and the picture that follows it ---- */
   (() => { const its = $$('.it'), pics = $$('.wor-arch img');
