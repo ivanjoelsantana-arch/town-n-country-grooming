@@ -1,6 +1,6 @@
 // salon.mjs : page template for Town 'N Country. Words come from site.config.mjs, artwork from logo-art.mjs.
 import * as L from './logo-art.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const A = 'assets';
 const dims = f => { const b = readFileSync(f), t = b.toString('latin1', 12, 16);
@@ -76,7 +76,7 @@ ${loader}
 <svg class="leash" aria-hidden="true"><path class="lsh" pathLength="1"/><g class="clip"><circle r="12"/></g></svg>
 <div class="beats">${c.story.map(b => `<div class="beat"><h2>${b.h}</h2>${b.q ? `<figure><blockquote>${b.q}</blockquote><figcaption>${b.by}</figcaption></figure>` : ''}</div>`).join('')}</div></div></section>
 
-<section class="mo" id="makeover"><div class="pin"><div class="wall"></div>
+<section class="mo" id="makeover" data-n="${readdirSync(`${work}/makeover`).filter(f => f.endsWith('.webp')).length}"><div class="pin"><div class="wall"></div>
 <h2 class="mo-a">${c.makeover.a.h}</h2><div class="arch mo-arch"><canvas width="640" height="872" role="img" aria-label="A shaggy little dog before grooming, then the same dog after, clipped and smooth"></canvas></div><h2 class="mo-b">${c.makeover.b.h}</h2>
 <p class="mo-note">${c.makeover.note}</p></div></section>
 

@@ -75,21 +75,22 @@
 
   /* ---- makeover: his real before-and-after reel, scrubbed by scroll.
      Frames are decoded ahead of time and neighbours are blended, so it glides between them instead of stepping ---- */
-  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d', { alpha: false }), A = $('.mo-a', sec), Z = $('.mo-b', sec), N = +sec.dataset.n || 83, by = innerWidth < 700 ? 2 : 1, L = Math.floor((N - 1) / by) + 1, F = []; let asked = false, want = 0, pos = 0, moved = 0, key = '';
+  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d', { alpha: false }), A = $('.mo-a', sec), Z = $('.mo-b', sec), L = +sec.dataset.n, MIX = [[25.5, 36], [53.5, 64]], F = []; let asked = false, want = 0, pos = 0, moved = 0, key = '', said = -1;
+    const rest = w => { const m = MIX.find(([a, b]) => w > a && w < b); return m ? (w - m[0] < m[1] - w ? Math.floor(m[0]) : m[1]) : Math.round(w); };   // never stop halfway through a dissolve
+    const say = () => { const s = sm(seg(pos, 26, 36)); if (s === said) return; said = s; const lo = small() ? 0 : .13, d = small() ? 8 : 26, a = small() ? seg(s, 0, .48) : s, z = small() ? seg(s, .52, 1) : s;   /* phones share one spot, so one line leaves before the next arrives */
+      A.style.opacity = mix(1, lo, a); Z.style.opacity = mix(lo, 1, z); A.style.transform = `translateY(${-a * d}px)`; Z.style.transform = `translateY(${(1 - z) * d}px)`; };
     const near = i => { for (let d = 0; d < L; d++) { const f = F[i - d] || F[i + d]; if (f) return f; } };
     const draw = () => { const i = Math.min(L - 1, Math.floor(pos + .001)), f = Math.max(0, pos - i), a = near(i), b = f > .015 && i + 1 < L ? near(i + 1) : null, k = i + '|' + f.toFixed(2) + '|' + !!F[i] + !!F[i + 1]; if (!a || k === key) return; key = k;
       x.globalAlpha = 1; x.drawImage(a, 0, 0, cv.width, cv.height); if (b && b !== a) { x.globalAlpha = f; x.drawImage(b, 0, 0, cv.width, cv.height); } };
-    const load = async i => { const u = `assets/reel/${String(i * by + 1).padStart(3, '0')}.webp`;
+    const load = async i => { const u = `assets/makeover/${String(i + 1).padStart(3, '0')}.webp`;
       try { F[i] = await createImageBitmap(await (await fetch(u)).blob()); } catch { const im = new Image(); im.src = u; try { await im.decode(); F[i] = im; } catch {} } if (!calm) kick(); else draw(); };
     const get = () => { if (asked) return; asked = true; const order = calm ? [L - 1] : [...Array(L).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b); const next = async () => { while (order.length) await load(order.shift()); }; for (let i = 0; i < (touch ? 3 : 6); i++) next(); };
     new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { get(); o.disconnect(); } }, { rootMargin: '150% 0px' }).observe(sec);
     if (calm) { pos = L - 1; return; }
     addEventListener('load', () => setTimeout(get, 5500));   // ready before most people scroll this far
-    ticks.push((dt, t) => { const s = scenes.find(s => s.el === sec); if (!s.on) { pos = want; return false; }
-      const goal = t - moved > 140 ? Math.round(want) : want; pos += (goal - pos) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - pos) < .01) pos = goal; draw(); return pos !== Math.round(want); });
-    scene(sec, p => { const w = (p < .36 ? mix(0, 12, p / .36) : p < .54 ? mix(12, 22, seg(p, .36, .54)) : mix(22, N - 1, seg(p, .54, .96))) / by; if (w !== want) { want = w; moved = performance.now(); }
-      const s = sm(seg(p, .38, .54)), lo = small() ? 0 : .13; d = small() ? 8 : 26, a = small() ? seg(s, 0, .48) : s, z = small() ? seg(s, .52, 1) : s;   /* phones share one spot, so one line leaves before the next arrives */
-      A.style.opacity = mix(1, lo, a); Z.style.opacity = mix(lo, 1, z); A.style.transform = `translateY(${-a * d}px)`; Z.style.transform = `translateY(${(1 - z) * d}px)`; }); })();
+    ticks.push((dt, t) => { const s = scenes.find(s => s.el === sec); if (!s.on) { pos = want; say(); return false; }
+      const goal = t - moved > 140 ? rest(want) : want; pos += (goal - pos) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - pos) < .01) pos = goal; draw(); say(); return pos !== rest(want); });
+    scene(sec, p => { const w = seg(p, .02, .94) * (L - 1); if (w !== want) { want = w; moved = performance.now(); } }); })();
 
   /* ---- worries: accordion and the picture that follows it ---- */
   (() => { const its = $$('.it'), pics = $$('.wor-arch img');
@@ -139,7 +140,7 @@
     if (!calm) new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); if (!window.gsap) return; const q = { v: 50 }, up = () => { r.value = q.v; set(q.v); }; const tw = gsap.timeline().to(q, { v: 78, duration: 1, ease: 'power2.inOut', onUpdate: up }).to(q, { v: 24, duration: 1.4, ease: 'power2.inOut', onUpdate: up }).to(q, { v: 50, duration: 1, ease: 'power2.inOut', onUpdate: up }); c.addEventListener('pointerdown', () => tw.kill(), { once: true }); }, { threshold: .55 }).observe(c); })();
 
   /* ---- header and phone dock ---- */
-  (() => { const top = $('#top'), dock = $('#dock'); let py = scrollY; addEventListener('scroll', () => { const y = scrollY; top.classList.toggle('solid', y > innerHeight * .5); if (Math.abs(y - py) > 6) { top.classList.toggle('up', y > py && y > 120); py = y; } dock.classList.toggle('on', y > innerHeight * .9); }, { passive: true }); })();
+  (() => { const top = $('#top'), dock = $('#dock'); let py = scrollY; addEventListener('scroll', () => { const y = scrollY; top.classList.toggle('solid', y > innerHeight * .5); if (Math.abs(y - py) > 6) { const m = scenes.find(s => s.el.id === 'makeover'), over = m && y > m.t - 90 && y < m.t + m.h - 90; top.classList.toggle('up', (y > py && y > 120) || !!over); py = y; }   /* stays away while the makeover headline is up */ dock.classList.toggle('on', y > innerHeight * .9); }, { passive: true }); })();
 
   /* ---- loading screen ---- */
   const lines = $$('.hl>span'), extras = [$('.hero-sub'), $('#top')];

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # brand/assets.sh : photos/ -> work/town-n-country/assets (webp). Re-run only when a photo changes.
 cd "$(dirname "$0")/.."; setopt null_glob
-A="work/town-n-country/assets"; T="work/tmp"; mkdir -p "$A/reel" "$T"
+A="work/town-n-country/assets"; T="work/tmp"; mkdir -p "$T"
 CH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 webp(){ cwebp -quiet -q "${3:-80}" "$1" -o "$2"; }
 # hero: crop off the shelf above the tub, enlarge for full-bleed
@@ -20,12 +20,11 @@ one(){ local f="$1" n=$(basename "$1" .jpg)
 i=0; for f in photos/*.jpg; do case $(basename "$f" .jpg) in tub-frenchie|portrait-doodle|michelle-certificates) continue;; esac
  one "$f" & (( ++i % 4 == 0 )) && wait; done; wait
 # makeover reel -> scrub frames
-ffmpeg -y -loglevel error -ss 1.1 -i photos/makeover-reel.mp4 -vf "fps=14,crop=720:980:0:150,scale=640:-2:flags=lanczos" "$T/r_%03d.png"
-for f in "$T"/r_*.png; do webp "$f" "$A/reel/$(basename "$f" .png | sed 's/r_//').webp" 72; done
+node brand/reel.mjs
 # damask wallpaper: three tints, transparent
 for t in "blush:#e9a9bd" "rasp:#6e1039" "ink:#4a3040"; do n=${t%%:*}; c=${t#*:}
  sed "s/<svg /<svg style=\"display:block\" fill=\"$c\" /;s/fill=\"#000\"/fill=\"$c\"/g;s/fill=\"black\"/fill=\"$c\"/g;s/#000000/$c/g" brand/damask-tile.svg > "$T/dam-$n.svg"
  printf '<body style="margin:0;background:transparent"><img src="dam-%s.svg" width=675 height=825 style="display:block">' $n > "$T/dam-$n.html"
  "$CH" --headless=new --disable-gpu --hide-scrollbars --allow-file-access-from-files --default-background-color=00000000 --screenshot="$PWD/$T/dam-$n.png" --window-size=675,825 "file://$PWD/$T/dam-$n.html" 2>/dev/null
  cwebp -quiet -q 40 -alpha_q 60 "$T/dam-$n.png" -o "$A/damask-$n.webp"; done
-ls "$A/reel" | wc -l; du -sh "$A"; ls -la "$A" | awk '{print $5,$9}'
+ls "$A/makeover" | wc -l; du -sh "$A"; ls -la "$A" | awk '{print $5,$9}'
