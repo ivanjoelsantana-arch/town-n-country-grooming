@@ -21,7 +21,7 @@
   $$('[data-rise],.big').forEach(n => seen.observe(n));
 
   /* ---- anchors ---- */
-  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();
+  $$('a[href^="#"]').filter(a => !a.closest('.nv')).forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();
     const y = t.id === 'hero' ? 0 : t.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y, { duration: 1.5, easing: io3 }); else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }));
 
   /* ---- scroll scenes: one loop, only the scene on screen does work. Sizes are measured once, never while scrolling ---- */
@@ -140,7 +140,20 @@
     if (!calm) new IntersectionObserver((e, o) => { if (!e[0].isIntersecting) return; o.disconnect(); if (!window.gsap) return; const q = { v: 50 }, up = () => { r.value = q.v; set(q.v); }; const tw = gsap.timeline().to(q, { v: 78, duration: 1, ease: 'power2.inOut', onUpdate: up }).to(q, { v: 24, duration: 1.4, ease: 'power2.inOut', onUpdate: up }).to(q, { v: 50, duration: 1, ease: 'power2.inOut', onUpdate: up }); c.addEventListener('pointerdown', () => tw.kill(), { once: true }); }, { threshold: .55 }).observe(c); })();
 
   /* ---- header and phone dock ---- */
-  (() => { const top = $('#top'), dock = $('#dock'); let py = scrollY; addEventListener('scroll', () => { const y = scrollY; top.classList.toggle('solid', y > innerHeight * .5); if (Math.abs(y - py) > 6) { const m = scenes.find(s => s.el.id === 'makeover'), over = m && y > m.t - 90 && y < m.t + m.h - 90; top.classList.toggle('up', (y > py && y > 120) || !!over); py = y; }   /* stays away while the makeover headline is up */ dock.classList.toggle('on', y > innerHeight * .9); }, { passive: true }); })();
+  (() => { const top = $('#top'), dock = $('#dock'); let py = scrollY; addEventListener('scroll', () => { const y = scrollY; top.classList.toggle('solid', y > innerHeight * .5); if (Math.abs(y - py) > 6) { const m = scenes.find(s => s.el.id === 'makeover'), over = m && y > m.t + m.h - V && y < m.t + m.h - 90; top.classList.toggle('up', (y > py && y > 120) || !!over); py = y; }   /* stays away while the makeover headline is sliding out under it */ dock.classList.toggle('on', y > innerHeight * .9); }, { passive: true }); })();
+
+  /* ---- phone and tablet menu: opens as a bubble, and jumps while it still covers the page, so nothing whizzes past ---- */
+  (() => { const d = $('#nv'), open = $('#nv-open'), shut = $('#nv-close'), links = $$('a[href^="#"]', d); if (!d.showModal) { open.hidden = true; open.style.display = 'none'; return; } let timer = 0;
+    const origin = () => { const r = shut.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; d.style.setProperty('--bx', x + 'px'); d.style.setProperty('--by', y + 'px'); d.style.setProperty('--br', Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 20 + 'px'); };
+    const hide = then => { if (!d.classList.contains('on')) return; d.classList.remove('on'); open.setAttribute('aria-expanded', 'false'); root.classList.remove('nv-on'); lenis && lenis.start(); clearTimeout(timer); timer = setTimeout(() => { d.close(); then && then(); }, calm ? 0 : 560); };
+    const mark = () => { const at = V * .4; let now = null; links.forEach(a => { a.removeAttribute('aria-current'); if (!a.classList.contains('logo') && $(a.getAttribute('href')).getBoundingClientRect().top <= at) now = a; }); if (now) now.setAttribute('aria-current', 'location'); };
+    open.addEventListener('click', e => { clearTimeout(timer); mark(); if (!d.open) d.showModal(); if (e.detail) { d.tabIndex = -1; d.focus({ preventScroll: true }); } d.scrollTop = 0; origin(); d.offsetWidth; d.classList.add('on'); root.classList.add('nv-on'); open.setAttribute('aria-expanded', 'true'); lenis && lenis.stop(); });
+    shut.addEventListener('click', () => hide()); d.addEventListener('cancel', e => { e.preventDefault(); hide(); });
+    d.addEventListener('touchmove', e => { if (d.scrollHeight <= d.clientHeight + 1) e.preventDefault(); }, { passive: false });
+    matchMedia('(min-width:1121px)').addEventListener('change', e => { if (e.matches) hide(); });
+    links.forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.getAttribute('href'));
+      const go = () => { const y = t.id === 'hero' ? 0 : Math.round(t.getBoundingClientRect().top + scrollY); if (Math.abs(y - scrollY) < 2) return; if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: 'instant' }); sy = y; kick(); };
+      root.classList.remove('nv-on'); go(); requestAnimationFrame(() => { go(); hide(() => { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }); }); })); })();
 
   /* ---- loading screen ---- */
   const lines = $$('.hl>span'), extras = [$('.hero-sub'), $('#top')];

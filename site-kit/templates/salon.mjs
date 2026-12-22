@@ -36,6 +36,9 @@ ${L.tubBody.replace(/(<path class="panel"[^>]*\/>)/, `$1${cover}`)}${L.rim}${L.b
 <p class="ld-count"><span>Running the bath</span><b id="ld-n">12°</b></p></div><div class="lens" id="lens" aria-hidden="true"><i></i></div>`;
 
   const nav = [['#worries', 'Your worries'], ['#reviews', 'Reviews'], ['#family', 'The family'], ['#services', 'Services'], ['#walk-in', 'Walk-in prices']];
+  // the phone and tablet menu, in page order
+  const menu = [['#makeover', 'The makeover'], ['#worries', 'Your worries'], ['#reviews', 'Reviews'], ['#family', 'The family'], ['#services', 'Services'], ['#walk-in', 'Walk-in prices'], ['#puppy', 'New puppies'], ['#book', 'Book a visit']];
+  const logo = `<img src="${A}/logo/logo-mark.svg" width="950" height="680" alt=""><img class="wm" src="${A}/logo/wordmark.svg" width="1000" height="206" alt="">`;
 
   const ld = { '@context': 'https://schema.org', '@type': ['LocalBusiness', 'PetStore'], name: biz.name, url: c.url, telephone: biz.tel, foundingDate: '1997', priceRange: '$$', image: `${c.url}/${A}/og.jpg`,
     address: { '@type': 'PostalAddress', streetAddress: biz.street, addressLocality: biz.city, addressRegion: biz.region, postalCode: biz.postal, addressCountry: 'CA' },
@@ -55,12 +58,15 @@ ${L.tubBody.replace(/(<path class="panel"[^>]*\/>)/, `$1${cover}`)}${L.rim}${L.b
 <style>:root{${css};--bg:var(--porcelain);--accent:var(--rasp)}</style>
 <link rel="stylesheet" href="_shared/premium2.css"><link rel="stylesheet" href="salon.css">
 <script>(d=>{d.classList.add('js');/* iPads and phones keep Safari's own scrolling: no smooth-scroll library there */if(matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&/Mac|iP/.test(navigator.platform))){d.classList.add('touch');Object.defineProperty(window,'Lenis',{get(){},set(){}})}})(document.documentElement)</script>
-<noscript><style>.load,.lens,.suds,.leash,.ctl{display:none!important}[data-reveal]{opacity:1!important;transform:none!important}.hero{height:100svh}.m-edge,.m-shadow{display:none}.glass{inset:auto clamp(28px,7.5vw,150px) 9vh auto;height:min(76vh,50vw);aspect-ratio:.68;border:12px solid var(--porcelain);border-radius:999px 999px 6px 6px}.glass img{width:100%;height:100%;object-fit:cover;object-position:33% 14%}.story,.mo{height:auto}.story .pin{position:relative;height:auto}.beats,.beat{position:relative}.beat{margin-bottom:60px;padding-top:50px}.mo h2{opacity:1}.belt,.track{overflow-x:auto}.track{width:auto}@media(max-width:900px){.hero,.hero .pin,.mo .pin{height:auto}.mirror{position:static}.glass{position:relative;inset:auto;margin:20px auto 40px;width:76vw;height:auto}.slot,.dim,.hero-cap{display:none}.beats{display:block}.mo .pin{display:flex;flex-direction:column}.mo-arch{align-self:center;height:min(62svh,112vw)}}</style></noscript>
+<noscript><style>.load,.lens,.suds,.leash,.ctl,.brg{display:none!important}[data-reveal]{opacity:1!important;transform:none!important}.hero{height:100svh}.m-edge,.m-shadow{display:none}.glass{inset:auto clamp(28px,7.5vw,150px) 9vh auto;height:min(76vh,50vw);aspect-ratio:.68;border:12px solid var(--porcelain);border-radius:999px 999px 6px 6px}.glass img{width:100%;height:100%;object-fit:cover;object-position:33% 14%}.story,.mo{height:auto}.story .pin{position:relative;height:auto}.beats,.beat{position:relative}.beat{margin-bottom:60px;padding-top:50px}.mo h2{opacity:1}.belt,.track{overflow-x:auto}.track{width:auto}@media(max-width:900px){.hero,.hero .pin,.mo .pin{height:auto}.mirror{position:static}.glass{position:relative;inset:auto;margin:20px auto 40px;width:76vw;height:auto}.slot,.dim,.hero-cap{display:none}.beats{display:block}.mo .pin{display:flex;flex-direction:column}.mo-arch{align-self:center;height:min(62svh,112vw)}}</style></noscript>
 <script type="application/ld+json">${JSON.stringify(ld)}</script></head><body>
 <a class="skip" href="#main">Skip to content</a>
 ${loader}
-<header class="top" id="top"><a class="logo" href="#hero" aria-label="${esc(biz.name)}, back to top"><img src="${A}/logo/logo-mark.svg" width="950" height="680" alt=""><img class="wm" src="${A}/logo/wordmark.svg" width="1000" height="206" alt=""></a>
-<nav aria-label="Main">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>${call('sm')}</header>
+<header class="top" id="top"><a class="logo" href="#hero" aria-label="${esc(biz.name)}, back to top">${logo}</a>
+<nav aria-label="Main">${nav.map(([h, t]) => `<a href="${h}">${t}</a>`).join('')}</nav>${call('sm')}<button class="brg" id="nv-open" type="button" aria-label="Open the menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nv"><i></i><i></i><i></i></button></header>
+<dialog class="nv" id="nv" aria-label="Menu"><div class="wall"></div><div class="nv-top"><a class="logo" href="#hero" aria-label="Back to the top of the page">${logo}</a><button class="brg x" id="nv-close" type="button" aria-label="Close the menu" autofocus><i></i><i></i><i></i></button></div>
+<nav aria-label="Sections"><ul>${menu.map(([h, t], i) => `<li style="--i:${i}"><a href="${h}"><span>${t}</span></a></li>`).join('')}</ul></nav>
+<div class="nv-foot">${call()}<p>${biz.hours}<br><a href="${biz.maps}" target="_blank" rel="noopener">${biz.street}, ${biz.city}</a></p></div></dialog>
 <main id="main">
 
 <section class="hero" id="hero"><div class="pin"><div class="wall"></div><div class="skirt"></div><div class="floor"><i></i></div>
