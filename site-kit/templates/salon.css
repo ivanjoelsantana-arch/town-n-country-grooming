@@ -14,7 +14,11 @@ a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;paddi
 .skip{position:fixed;left:16px;top:-80px;z-index:9999;background:var(--ink);color:var(--porcelain);padding:12px 18px;border-radius:8px}.skip:focus{top:16px}
 .lead{font-size:clamp(18px,1.45vw,23px);line-height:1.5;max-width:34em}
 
+/* touch screens: drop the two effects that make Safari re-blend the whole screen every frame */
+.touch .grain{display:none}.touch .footfx .aurora{filter:none}
+
 /* engine overrides */
+.sprog{width:100%!important;transform:scaleX(0);transform-origin:0 0;will-change:transform}
 .grade,.cur{display:none}.grain{animation:none}nav::before{display:none}
 .cur-r{width:26px;height:26px;margin:-13px 0 0 -13px;mix-blend-mode:normal;border:1px solid oklch(0.7 0.14 0/.55);background:radial-gradient(circle at 32% 28%,oklch(1 0 0/.85) 0 7%,transparent 18%),radial-gradient(circle,transparent 55%,oklch(0.8 0.1 0/.35) 100%)}
 .cur-r.hot{width:46px;height:46px;margin:-23px 0 0 -23px;border-color:oklch(0.7 0.14 0/.7);background:radial-gradient(circle at 32% 28%,oklch(1 0 0/.85) 0 6%,transparent 15%),radial-gradient(circle,transparent 50%,oklch(0.8 0.1 0/.4) 100%)}
@@ -67,7 +71,7 @@ a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;paddi
 .floor{position:absolute;left:0;right:0;bottom:0;height:var(--fl);overflow:hidden;perspective:620px;perspective-origin:50% -40%;background:var(--ink)}
 .floor i{position:absolute;left:-70%;right:-70%;top:0;height:420%;transform-origin:50% 0;transform:rotateX(64deg);background:conic-gradient(var(--ink) 25%,var(--porcelain) 0 50%,var(--ink) 0 75%,var(--porcelain) 0) 50% 0/calc(var(--sq)*2) calc(var(--sq)*2)}
 .floor::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,oklch(0.3 0.06 350/.5),transparent 26%),radial-gradient(40% 120% at 74% 0,oklch(0.92 0.05 0/.55),transparent 70%)}
-.hero-copy{position:absolute;left:var(--gut);top:84px;bottom:var(--fl);width:min(56vw,1040px);display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.7vh,32px);padding-bottom:34px}
+.hero-copy{will-change:transform,opacity;position:absolute;left:var(--gut);top:84px;bottom:var(--fl);width:min(56vw,1040px);display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.7vh,32px);padding-bottom:34px}
 h1{font-size:clamp(46px,min(7.1vw,11.8vh),148px);line-height:.96;letter-spacing:-.03em}
 .hl{display:block;clip-path:inset(-.1em -.12em -.22em)}.hl>span{display:inline-block}
 .good{font-style:italic;color:var(--rasp)}@media(min-width:901px){.hl.dog,.hl.good{display:inline-block;vertical-align:top}.hl.good{margin-left:.12em}}
@@ -75,13 +79,19 @@ h1{font-size:clamp(46px,min(7.1vw,11.8vh),148px);line-height:.96;letter-spacing:
 .cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:clamp(14px,2.6vh,28px) 0 clamp(14px,2.7vh,30px)}
 .proof{display:flex;gap:clamp(20px,2.8vw,48px)}.proof b{display:block;font:500 clamp(18px,1.6vw,25px)/1.2 var(--disp)}.proof span{font-size:15px;color:var(--muted)}
 .slot{position:absolute;right:clamp(28px,7.5vw,150px);bottom:9vh;height:min(76vh,50vw);aspect-ratio:.68}
-.mirror{position:absolute;z-index:3;--f:15px;padding:var(--f);background:linear-gradient(135deg,oklch(0.995 0.003 0),oklch(0.91 0.018 0) 50%,oklch(0.985 0.006 0));box-shadow:0 0 0 1px oklch(0.8 0.04 0/.5),0 50px 60px -30px oklch(0.2 0.06 350/.6),0 20px 50px -10px oklch(0.4 0.1 0/.35);will-change:left,top,width,height}
-.glass{width:100%;height:100%;overflow:hidden;position:relative}.glass img{width:100%;height:100%;object-fit:cover;object-position:33% 14%}
-.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,oklch(0.16 0.02 350/.86));opacity:var(--cap,0)}
+.mirror{position:absolute;inset:0;z-index:3;pointer-events:none}
+.m-edge,.glass{position:absolute;inset:0;will-change:clip-path}.m-edge{background:linear-gradient(135deg,oklch(0.995 0.003 0) 40%,oklch(0.92 0.017 0) 66%,oklch(0.985 0.006 0) 90%)}
+.m-shadow{position:absolute;border-radius:999px 999px 6px 6px;box-shadow:0 0 0 1px oklch(0.8 0.04 0/.5),0 50px 60px -30px oklch(0.2 0.06 350/.6),0 20px 50px -10px oklch(0.4 0.1 0/.35);transform-origin:0 0;will-change:transform,opacity}
+.glass{overflow:hidden}.glass img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform}
+.dim{position:absolute;inset:0;background:linear-gradient(90deg,transparent 45%,oklch(0.16 0.02 350/.86));opacity:0;will-change:opacity}
 .hero-cap{position:absolute;z-index:4;right:var(--gut);top:50%;width:min(29vw,560px);transform:translateY(-50%);font:400 clamp(42px,5.1vw,98px)/1 var(--disp);letter-spacing:-.02em;color:var(--porcelain);opacity:0;text-align:right}.hero-cap em{color:var(--pink)}
 .suds{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 @media(min-width:901px) and (max-width:1180px){.hero-sub .txt,.proof li:nth-child(3){display:none}}
 @media(min-width:901px) and (max-height:760px){.hero .pin{--fl:12.5vh}.slot{bottom:4vh;height:min(80vh,50vw)}.hero-copy .btn{min-height:50px}.hero-copy{gap:10px}}
+
+/* Safari repaints whatever a pinned section paints itself on every scroll frame, so the scenery gets its own layers and is painted once */
+.pin>.wall,.skirt,.floor,.tiles,.mo-arch,.mo-note{will-change:transform}
+@media(min-width:901px){.track>*{will-change:transform;backface-visibility:hidden}}
 
 /* ---------- story ---------- */
 .story{height:430vh;color:var(--porcelain);position:relative}
@@ -92,7 +102,7 @@ h1{font-size:clamp(46px,min(7.1vw,11.8vh),148px);line-height:.96;letter-spacing:
 .beat{position:absolute;left:var(--gut);top:0;bottom:0;width:min(47vw,760px);display:flex;flex-direction:column;justify-content:center;gap:28px;will-change:transform,opacity}
 .beat h2{font-size:clamp(38px,min(4.9vw,9vh),90px);line-height:1.04;text-wrap:pretty}.story em{color:var(--pink)}
 .beat blockquote{font-size:clamp(18px,1.5vw,23px);line-height:1.5;max-width:26em}.beat figcaption{margin-top:12px;font-size:16px;color:oklch(0.8 0.04 0)}
-.leash{position:absolute;inset:0;width:100%;height:100%}.leash .lsh{fill:none;stroke:var(--rasp);stroke-width:9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}.leash .clip circle{fill:none;stroke:var(--pink);stroke-width:6}.leash .clip{transition:opacity .4s}
+.leash{position:absolute;inset:0;width:100%;height:100%;will-change:transform}.leash .lsh{fill:none;stroke:var(--rasp);stroke-width:9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}.leash .clip circle{fill:none;stroke:var(--pink);stroke-width:6}.leash .clip{transition:opacity .4s}
 
 /* ---------- makeover ---------- */
 .mo{height:330vh;position:relative}
@@ -132,9 +142,9 @@ h1{font-size:clamp(46px,min(7.1vw,11.8vh),148px);line-height:.96;letter-spacing:
 .ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ctl .pl{display:none}.ctl [aria-pressed=true] .pl{display:block}.ctl [aria-pressed=true] .pa{display:none}
 .rev :focus-visible{outline-color:var(--porcelain)}
 .belt{margin-top:clamp(44px,5vw,80px);overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;padding:12px 0 30px}.belt.drag{cursor:grabbing}
-.belt ul{display:flex;gap:clamp(14px,1.5vw,24px);width:max-content;will-change:transform}
+.belt ul{display:flex;gap:clamp(14px,1.5vw,24px);width:max-content}.belt.go .card{will-change:transform;backface-visibility:hidden}
 .card{flex:none;display:flex;flex-direction:column;height:clamp(350px,27vw,430px);padding:clamp(24px,2vw,34px);border-radius:18px;background:var(--porcelain);color:var(--ink);box-shadow:0 26px 40px -24px oklch(0.2 0.1 350/.7)}
-.card:nth-child(even){transform:translateY(18px)}
+.card:nth-child(even){position:relative;top:18px}
 .card blockquote{margin:18px 0 auto;font-family:var(--disp);letter-spacing:-.005em;text-wrap:pretty}
 .card p{padding-top:18px;font-size:15px;line-height:1.35}.card p b{display:block;font-size:17px}.card p span{color:var(--muted)}
 .c-xs{width:300px}.c-xs blockquote{font-size:33px;line-height:1.14}.c-s{width:360px}.c-s blockquote{font-size:27px;line-height:1.2}.c-m{width:440px}.c-m blockquote{font-size:22.500px;line-height:1.32}.c-l{width:520px}.c-l blockquote{font-size:20px;line-height:1.36}.c-xl{width:620px}.c-xl blockquote{font-size:18px;line-height:1.38}
@@ -210,8 +220,7 @@ h1,h2,.hero-cap,.proud blockquote,.more p{font-variation-settings:'opsz' 26}h3,.
  .hero-sub p{font-size:16.500px;line-height:1.45}.cta{margin:16px 0;gap:20px}.cta .txt{display:none}.cta .btn{width:100%;max-width:460px}
  .proof li:nth-child(n+3){display:none}.proof{gap:26px}.proof b{font-size:18px}.proof span{font-size:14px}
  .slot{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(100svh - 31svh);height:62svh;aspect-ratio:.72}
- .mirror{--f:10px}.glass img{object-position:33% 10%}
- .glass::after{background:linear-gradient(0deg,oklch(0.16 0.02 350/.92),transparent 55%)}
+ .dim{background:linear-gradient(0deg,oklch(0.16 0.02 350/.92),transparent 55%)}
  .hero-cap{top:auto;bottom:13svh;right:var(--gut);left:var(--gut);width:auto;transform:none;text-align:left;font-size:15vw}
  .story{height:380vh}.beat{width:auto;right:var(--gut);justify-content:flex-start;top:12svh;bottom:auto}.beat h2{font-size:clamp(35px,min(10vw,6.2svh),60px)}.beat blockquote{font-size:17.500px}
  .s-dog{width:150vw;right:-38vw;bottom:4svh}.leash{display:none}

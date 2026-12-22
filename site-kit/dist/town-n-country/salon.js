@@ -2,7 +2,9 @@
 (() => {
   const D = document, root = D.documentElement, $ = (s, e = D) => e.querySelector(s), $$ = (s, e = D) => [...e.querySelectorAll(s)];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-  const small = () => innerWidth <= 900;
+  const small = () => innerWidth <= 900, touch = root.classList.contains('touch');   // touch: set in the page head for iPads and phones, which keep Safari's own scrolling
+  // on touch screens the toolbar sliding away fires resize too: only a new width is a real resize
+  const onSize = fn => { let w = innerWidth; addEventListener('resize', () => { if (touch && innerWidth === w) return; w = innerWidth; fn(); }); };
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, seg = (p, a, b) => cl((p - a) / (b - a)), io3 = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, sm = t => t * t * (3 - 2 * t);
   const lenis = window.__lenis || null;
 
@@ -20,37 +22,44 @@
 
   /* ---- anchors ---- */
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();
-    const y = t.id === 'hero' ? 0 : t.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y, { duration: 1.5, easing: io3 }); else scrollTo({ top: y }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }));
+    const y = t.id === 'hero' ? 0 : t.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y, { duration: 1.5, easing: io3 }); else scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }));
 
-  /* ---- scroll scenes: one loop, only the scene on screen does work ---- */
-  const scenes = [], scene = (el, fn) => { if (el) scenes.push({ el, fn, on: null }); };
-  const frame = () => { const y = scrollY, vh = innerHeight; scenes.forEach(s => { const t = s.el.offsetTop, h = s.el.offsetHeight, on = y + vh > t - 80 && y < t + h + 80; if (on || s.on || s.on === null) s.fn(cl((y - t) / Math.max(1, h - vh)), y - t, on); s.on = on; }); };
-  let dirty = true; const kick = () => { dirty = true; };
-  addEventListener('scroll', kick, { passive: true }); addEventListener('resize', kick); addEventListener('load', kick);
+  /* ---- scroll scenes: one loop, only the scene on screen does work. Sizes are measured once, never while scrolling ---- */
+  const hero = $('#hero'), pin = $('.pin', hero), prog = $('.sprog'), scenes = [], ticks = [], scene = (el, fn) => { if (el) scenes.push({ el, fn, on: null, t: 0, h: 0 }); };
+  let V = innerHeight, docH = 1, dirty = true, sy = scrollY, lt = 0; const kick = () => { dirty = true; }, fits = [];
+  const measure = () => { V = pin.clientHeight || innerHeight; docH = Math.max(1, root.scrollHeight - V); fits.forEach(f => f()); scenes.forEach(s => { s.t = s.el.offsetTop; s.h = s.el.offsetHeight; }); kick(); };
+  const frame = y => { scenes.forEach(s => { const on = y + V > s.t - 80 && y < s.t + s.h + 80; if (on || s.on || s.on === null) s.fn(cl((y - s.t) / Math.max(1, s.h - V)), y - s.t, on); s.on = on; }); if (prog) prog.style.transform = `scaleX(${cl(y / docH)})`; };
+  addEventListener('scroll', kick, { passive: true }); onSize(measure); addEventListener('load', measure); if (window.ResizeObserver) new ResizeObserver(measure).observe(D.body);
 
-  /* ---- hero: the mirror opens until you are standing in front of him ---- */
-  const hero = $('#hero'), slot = $('#slot'), mirror = $('#mirror'), glass = $('.glass', mirror), cap = $('#hero-cap'), copy = $('.hero-copy'), pin = $('.pin', hero);
-  const H = { intro: 0 };
-  const setMirror = p => { const W = pin.clientWidth, Hh = pin.clientHeight, s = slot.getBoundingClientRect(), o = pin.getBoundingClientRect(), q = io3(p);
-    const x = mix(s.left - o.left, 0, q), y = mix(s.top - o.top, 0, q), w = mix(s.width, W, q), h = mix(s.height, Hh, q), f = (small() ? 10 : 15) * (1 - q), r = (w / 2) * (1 - q) ** 1.15;
-    mirror.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--f:${f}px;border-radius:${r}px ${r}px ${6 * (1 - q)}px ${6 * (1 - q)}px`;
-    const g = Math.max(0, r - f); glass.style.borderRadius = `${g}px ${g}px 2px 2px`; };
-  scene(hero, (_, y) => { const vh = innerHeight, sp = calm ? 0 : cl(y / (vh * .95)); setMirror(Math.max(sp, H.intro));
-    const c = seg(sp, .74, 1); glass.style.setProperty('--cap', c); cap.style.opacity = c; if (!small()) cap.style.transform = `translateY(calc(-50% + ${(1 - c) * 50}px))`; else cap.style.transform = `translateY(${(1 - c) * 40}px)`;
+  /* ---- hero: the mirror opens until you are standing in front of him.
+     Only clip-path, transform and opacity change, so the photo is painted once and the graphics chip does the rest ---- */
+  const slot = $('#slot'), mirror = $('#mirror'), edge = $('.m-edge', mirror), shade = $('.m-shadow', mirror), glass = $('.glass', mirror), photo = $('img', glass), dim = $('.dim', glass), cap = $('#hero-cap'), copy = $('.hero-copy');
+  const H = { intro: 0 }, M = {}, IW = 2000, IH = 2016;
+  fits.push(() => { const s = slot.getBoundingClientRect(), o = pin.getBoundingClientRect(), W = pin.clientWidth, h = pin.clientHeight, k = Math.max(W / IW, h / IH);
+    Object.assign(M, { W, h, x: s.left - o.left, y: s.top - o.top, w: s.width, sh: s.height, k, f: small() ? 10 : 15, py: small() ? .1 : .14 });
+    photo.style.width = IW * k + 'px'; photo.style.height = IH * k + 'px'; shade.style.cssText = `left:${M.x}px;top:${M.y}px;width:${M.w}px;height:${M.sh}px`; });
+  const inset = (x, y, w, h, r, b) => `inset(${y.toFixed(2)}px ${(M.W - x - w).toFixed(2)}px ${(M.h - y - h).toFixed(2)}px ${x.toFixed(2)}px round ${r.toFixed(2)}px ${r.toFixed(2)}px ${b.toFixed(2)}px ${b.toFixed(2)}px)`;
+  const setMirror = p => { const q = io3(p), x = mix(M.x, 0, q), y = mix(M.y, 0, q), w = mix(M.w, M.W, q), h = mix(M.sh, M.h, q), f = M.f * (1 - q), r = (w / 2) * (1 - q) ** 1.15, open = q > .9995;
+    const gx = x + f, gy = y + f, gw = w - 2 * f, gh = h - 2 * f, k = Math.max(gw / IW, gh / IH);
+    edge.style.visibility = shade.style.visibility = open ? 'hidden' : 'visible'; glass.style.clipPath = open ? 'none' : inset(gx, gy, gw, gh, Math.max(0, r - f), 2 * (1 - q));
+    if (!open) { edge.style.clipPath = inset(x, y, w, h, r, 6 * (1 - q)); shade.style.transform = `translate3d(${x - M.x}px,${y - M.y}px,0) scale(${w / M.w},${h / M.sh})`; shade.style.opacity = 1 - seg(q, .3, .85); }
+    photo.style.transform = `translate3d(${gx + (gw - IW * k) * .33}px,${gy + (gh - IH * k) * M.py}px,0) scale(${k / M.k})`; };
+  scene(hero, (_, y) => { const sp = calm ? 0 : cl(y / (V * .95)); setMirror(Math.max(sp, H.intro));
+    const c = seg(sp, .74, 1); dim.style.opacity = c; cap.style.opacity = c; if (!small()) cap.style.transform = `translateY(calc(-50% + ${(1 - c) * 50}px))`; else cap.style.transform = `translateY(${(1 - c) * 40}px)`;
     copy.style.opacity = 1 - seg(sp, .1, .55); copy.style.transform = `translateY(${-sp * 90}px)`; copy.style.pointerEvents = sp > .4 ? 'none' : ''; });
 
   /* ---- soap bubbles that pop when touched ---- */
-  if (!calm) (() => { const cv = $('#suds'), x = cv.getContext('2d'); let W, Hh, R, on = true, last = 0; const N = small() ? 8 : 17, B = [], P = []; let mx = -999, my = -999;
+  if (!calm) (() => { const cv = $('#suds'), x = cv.getContext('2d'); let W, Hh, R, on = true, last = 0; const N = small() ? 8 : touch ? 11 : 17, B = [], P = []; let mx = -999, my = -999;
     const sprite = (() => { const s = D.createElement('canvas'); s.width = s.height = 240; const c = s.getContext('2d'), G = (r0, x0, y0, r1, st) => { const g = c.createRadialGradient(x0, y0, r0, x0, y0, r1); st.forEach(([o, k]) => g.addColorStop(o, k)); return g; };
       c.beginPath(); c.arc(120, 120, 114, 0, 7); c.clip(); c.fillStyle = G(50, 120, 120, 114, [[0, 'rgba(255,240,246,.05)'], [.72, 'rgba(250,190,212,.2)'], [.88, 'rgba(180,225,240,.35)'], [.95, 'rgba(255,236,190,.4)'], [1, 'rgba(230,110,160,.6)']]); c.fillRect(0, 0, 240, 240);
       c.save(); c.translate(78, 62); c.rotate(-.7); c.scale(1, .55); c.fillStyle = G(0, 0, 0, 34, [[0, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(-40, -40, 80, 80); c.restore(); c.fillStyle = G(0, 164, 178, 14, [[0, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(140, 150, 50, 50); return s; })();
-    const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); W = pin.clientWidth; Hh = pin.clientHeight; cv.width = W * d; cv.height = Hh * d; x.setTransform(d, 0, 0, d, 0, 0); };
+    const fit = () => { const d = touch ? 1 : Math.min(devicePixelRatio || 1, 2); W = pin.clientWidth; Hh = pin.clientHeight; cv.width = W * d; cv.height = Hh * d; x.setTransform(d, 0, 0, d, 0, 0); };
     const mk = (b, first) => Object.assign(b, { x: W * (.03 + Math.random() * .94), y: first ? Math.random() * Hh : Hh + 60, r: Math.random() ** 2.2 * 40 + 7, v: 14 + Math.random() * 26, k: Math.random() * 6.3, w: .35 + Math.random() * .6 });
-    fit(); addEventListener('resize', fit); for (let i = 0; i < N; i++) B.push(mk({}, true));
+    fit(); onSize(fit); for (let i = 0; i < N; i++) B.push(mk({}, true));
     const pop = b => { const n = 8 + b.r / 4 | 0; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .4; P.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * (50 + b.r * 2.2), vy: Math.sin(a) * (50 + b.r * 2.2), t: 0, r: 1.2 + Math.random() * 2.4 }); } mk(b); };
     hero.addEventListener('pointermove', e => { const o = pin.getBoundingClientRect(); mx = e.clientX - o.left; my = e.clientY - o.top; B.forEach(b => { if (Math.hypot(b.x - mx, b.y - my) < b.r + 4) pop(b); }); }, { passive: true });
     new IntersectionObserver(e => { on = e[0].isIntersecting; if (on) { last = 0; requestAnimationFrame(run); } }).observe(hero);
-    function run(t) { if (!on) return; const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; x.clearRect(0, 0, W, Hh);
+    function run(t) { if (!on) return; if (touch && last && t - last < 24) return void requestAnimationFrame(run); const dt = Math.min(.05, (t - (last || t)) / 1000); last = t; x.clearRect(0, 0, W, Hh);
       B.forEach(b => { b.y -= b.v * dt; b.k += dt * b.w; const xx = b.x + Math.sin(b.k * 2) * 12, q = 1 + Math.sin(b.k * 5) * .025; if (b.y < -70) mk(b); x.drawImage(sprite, xx - b.r * q, b.y - b.r / q, b.r * 2 * q, b.r * 2 / q); });
       for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.t > .55) { P.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.vx *= .96; x.globalAlpha = 1 - p.t / .55; x.fillStyle = '#e88fb0'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); x.globalAlpha = 1; }
       requestAnimationFrame(run); } })();
@@ -60,17 +69,25 @@
   const beats = $$('.beat'), dog = $('.s-dog'), lsh = $('.lsh'), clip = $('.leash .clip');
   const lay = () => { if (!lsh || small()) return; const P = $('#story .pin'), W = P.clientWidth, Hh = P.clientHeight, dw = dog.offsetWidth, dh = dog.offsetHeight, nx = dog.offsetLeft + dw * .515, ny = Math.min(Hh - 26, dog.offsetTop + dh * .905), u = Hh / 900, b = Hh - 74 * u, x0 = 56;
     lsh.setAttribute('d', `M${x0 + 96 * u} ${b - 36 * u}C${x0 + 44 * u} ${b + 14 * u} ${x0 - 16 * u} ${b - 14 * u} ${x0 + 2 * u} ${b - 62 * u}C${x0 + 20 * u} ${b - 110 * u} ${x0 + 94 * u} ${b - 96 * u} ${x0 + 102 * u} ${b - 44 * u}C${x0 + 112 * u} ${b + 30 * u} ${W * .22} ${b + 42 * u} ${W * .32} ${b + 6 * u}S${W * .5} ${b - 44 * u} ${W * .575} ${b - 4 * u}S${nx - 60 * u} ${ny + 40 * u} ${nx} ${ny}`); $('circle', clip).setAttribute('cx', nx); $('circle', clip).setAttribute('cy', ny); };
-  lay(); addEventListener('resize', lay); addEventListener('load', lay);
+  lay(); onSize(lay); addEventListener('load', lay);
   if (!calm) scene($('#story'), p => { const n = beats.length; beats.forEach((b, i) => { const a = i / n, z = (i + 1) / n, o = i === 0 ? 0 : seg(p, a - .02, a + .06), u = i === n - 1 ? 0 : seg(p, z - .09, z - .02), v = (i === 0 ? 1 : sm(o)) * (1 - sm(u)); b.style.opacity = v; b.style.transform = `translateY(${(i === 0 ? 0 : (1 - sm(o)) * 70) - sm(u) * 70}px)`; b.style.visibility = v < .01 ? 'hidden' : 'visible'; });
     const l = seg(p, 0, .5); dog.style.opacity = mix(.12, 1, sm(l)); dog.style.transform = `translate3d(${mix(7, 0, sm(p))}%,${mix(6, 0, sm(l))}%,0) scale(${mix(1.14, 1, sm(p))})`; if (lsh) lsh.style.strokeDashoffset = 1 - sm(seg(p, .02, .9)); clip.style.opacity = p > .885 ? 1 : 0; });
 
-  /* ---- makeover: his real before-and-after reel, scrubbed by scroll ---- */
-  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d'), A = $('.mo-a', sec), Z = $('.mo-b', sec), N = +sec.dataset.n || 83, F = []; let cur = -1, asked = false, want = 0;
-    const draw = () => { let i = Math.round(want), im = F[i]; for (let d = 1; !(im && im.complete && im.naturalWidth) && d < N; d++) { im = F[i - d]; if (!(im && im.complete && im.naturalWidth)) im = F[i + d]; } if (im && im.naturalWidth && im !== cur) { cur = im; x.drawImage(im, 0, 0, cv.width, cv.height); } };
-    const get = () => { if (asked) return; asked = true; const order = [...Array(N).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b); order.forEach(i => { if (small() && i % 2) return; const im = new Image(); im.onload = draw; im.src = `assets/reel/${String(i + 1).padStart(3, '0')}.webp`; F[i] = im; }); };
+  /* ---- makeover: his real before-and-after reel, scrubbed by scroll.
+     Frames are decoded ahead of time and neighbours are blended, so it glides between them instead of stepping ---- */
+  (() => { const sec = $('#makeover'), cv = $('canvas', sec), x = cv.getContext('2d', { alpha: false }), A = $('.mo-a', sec), Z = $('.mo-b', sec), N = +sec.dataset.n || 83, by = innerWidth < 700 ? 2 : 1, L = Math.floor((N - 1) / by) + 1, F = []; let asked = false, want = 0, pos = 0, moved = 0, key = '';
+    const near = i => { for (let d = 0; d < L; d++) { const f = F[i - d] || F[i + d]; if (f) return f; } };
+    const draw = () => { const i = Math.min(L - 1, Math.floor(pos + .001)), f = Math.max(0, pos - i), a = near(i), b = f > .015 && i + 1 < L ? near(i + 1) : null, k = i + '|' + f.toFixed(2) + '|' + !!F[i] + !!F[i + 1]; if (!a || k === key) return; key = k;
+      x.globalAlpha = 1; x.drawImage(a, 0, 0, cv.width, cv.height); if (b && b !== a) { x.globalAlpha = f; x.drawImage(b, 0, 0, cv.width, cv.height); } };
+    const load = async i => { const u = `assets/reel/${String(i * by + 1).padStart(3, '0')}.webp`;
+      try { F[i] = await createImageBitmap(await (await fetch(u)).blob()); } catch { const im = new Image(); im.src = u; try { await im.decode(); F[i] = im; } catch {} } if (!calm) kick(); else draw(); };
+    const get = () => { if (asked) return; asked = true; const order = calm ? [L - 1] : [...Array(L).keys()].sort((a, b) => (a % 8 ? 1 : 0) - (b % 8 ? 1 : 0) || a - b); const next = async () => { while (order.length) await load(order.shift()); }; for (let i = 0; i < (touch ? 3 : 6); i++) next(); };
     new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { get(); o.disconnect(); } }, { rootMargin: '150% 0px' }).observe(sec);
-    if (calm) { want = N - 1; return; }
-    scene(sec, p => { want = p < .36 ? mix(0, 12, p / .36) : p < .54 ? mix(12, 22, seg(p, .36, .54)) : mix(22, N - 1, seg(p, .54, .96)); if (asked) draw();
+    if (calm) { pos = L - 1; return; }
+    addEventListener('load', () => setTimeout(get, 5500));   // ready before most people scroll this far
+    ticks.push((dt, t) => { const s = scenes.find(s => s.el === sec); if (!s.on) { pos = want; return false; }
+      const goal = t - moved > 140 ? Math.round(want) : want; pos += (goal - pos) * (1 - Math.exp(-dt * 14)); if (Math.abs(goal - pos) < .01) pos = goal; draw(); return pos !== Math.round(want); });
+    scene(sec, p => { const w = (p < .36 ? mix(0, 12, p / .36) : p < .54 ? mix(12, 22, seg(p, .36, .54)) : mix(22, N - 1, seg(p, .54, .96))) / by; if (w !== want) { want = w; moved = performance.now(); }
       const s = sm(seg(p, .38, .54)), lo = small() ? 0 : .13; A.style.opacity = mix(1, lo, s); Z.style.opacity = mix(lo, 1, s); A.style.transform = `translateY(${-s * 26}px)`; Z.style.transform = `translateY(${(1 - s) * 26}px)`; }); })();
 
   /* ---- worries: accordion and the picture that follows it ---- */
@@ -79,32 +96,42 @@
       its.forEach((o, j) => { if (o !== it && o.classList.contains('open')) { if (j < i) lift += $('.pn', o).offsetHeight; o.classList.remove('open'); $('button', o).setAttribute('aria-expanded', 'false'); } });
       it.classList.toggle('open', !was); $('button', it).setAttribute('aria-expanded', String(!was));
       if (!was) pics.forEach((p, j) => { p.classList.toggle('on', j === i); if (j === i) p.loading = 'eager'; });
-      const top = it.getBoundingClientRect().top - lift; if (lift && top < 100) { const y = scrollY + top - 110; lenis ? lenis.scrollTo(y, { duration: .7 }) : scrollTo({ top: y }); }
+      const top = it.getBoundingClientRect().top - lift; if (lift && top < 100) { const y = scrollY + top - 110; lenis ? lenis.scrollTo(y, { duration: .7 }) : scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); }
       setTimeout(kick, 750); })); })();
 
-  /* ---- reviews: a belt that drifts, drags, flicks and pauses ---- */
-  (() => { const belt = $('#belt'), ul = $('ul', belt), play = $('#rv-play'); if (calm) return void $$('.ctl').forEach(c => c.remove());
-    [...ul.children].forEach(c => { const k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); ul.append(k); });
-    let x = 0, v = 0, half = 0, drag = false, lastX = 0, lastT = 0, over = false, paused = false, on = false, t0 = 0, goal = null, sp = 0; const DRIFT = -46;
-    const size = () => { half = ul.children[ul.children.length / 2].offsetLeft - ul.children[0].offsetLeft; }; size(); addEventListener('resize', size); D.fonts && D.fonts.ready.then(size);
-    belt.addEventListener('pointerdown', e => { if (e.button) return; drag = true; goal = null; v = 0; lastX = e.clientX; lastT = e.timeStamp; belt.classList.add('drag'); try { belt.setPointerCapture(e.pointerId); } catch {} });
-    belt.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - lastX, dt = Math.max(1, e.timeStamp - lastT); x += dx; v = mix(v, dx / dt * 1000, .45); lastX = e.clientX; lastT = e.timeStamp; });
-    const up = e => { if (!drag) return; drag = false; belt.classList.remove('drag'); if (e.timeStamp - lastT > 90) v = 0; v = cl(v, -3200, 3200); };
-    belt.addEventListener('pointerup', up); belt.addEventListener('pointercancel', up); belt.addEventListener('lostpointercapture', up);
-    belt.addEventListener('dragstart', e => e.preventDefault()); belt.addEventListener('mouseenter', () => over = true); belt.addEventListener('mouseleave', () => over = false);
-    const step = d => { goal = (goal ?? x) - d * Math.min(460, innerWidth * .8); v = 0; };
+  /* ---- reviews: a belt that drifts, drags, flicks and pauses.
+     The drift is handed to the browser's compositor, one small layer per card, so nothing else on the page can make it stutter.
+     Script only takes over while someone drags, flicks, taps an arrow or hovers, then hands back at matching speed ---- */
+  (() => { const belt = $('#belt'), ul = $('ul', belt), play = $('#rv-play'); if (calm || !belt.animate) return void $$('.ctl').forEach(c => c.remove());
+    belt.classList.add('go'); const cards = [...ul.children], DRIFT = -46, TH = 6;
+    let an = [], ph = [], T = 1, dur = 1, x = 0, v = DRIFT, goal = null, auto = true, on = false, over = false, paused = false, raf = 0, t0 = 0, drag = false, down = null, pend = 0, lastX = 0, lastT = 0;
+    const read = () => { if (auto && an[0]) x = -(((an[0].currentTime - ph[0]) % dur + dur) % dur) / 1000 * -DRIFT; };
+    const put = () => { const b = ((-x % T + T) % T) / -DRIFT * 1000; an.forEach((a, i) => { a.currentTime = b + ph[i]; }); };
+    const build = () => { read(); an.forEach(a => a.cancel()); const L = cards.map(c => c.offsetLeft - cards[0].offsetLeft), gap = parseFloat(getComputedStyle(ul).columnGap) || 0, last = cards.length - 1, W = Math.max(...cards.map(c => c.offsetWidth)) + 60, o = cards[0].offsetLeft; T = L[last] + cards[last].offsetWidth + gap; dur = T / -DRIFT * 1000;
+      // every card runs the same lane, from just past the right edge to just past the left, each starting at its own place in line
+      ph = L.map(l => (((T - W - l) % T + T) % T) / T * dur); an = cards.map((c, i) => { const a = c.animate([{ transform: `translate3d(${T - W - L[i]}px,0,0)` }, { transform: `translate3d(${-W - L[i]}px,0,0)` }], { duration: dur, iterations: Infinity, easing: 'linear' }); a.pause(); return a; }); put(); sync(); };
+    const sync = () => { if (auto && on) an.forEach(a => a.play()); else { an.forEach(a => a.pause()); if (!auto && on && !raf) { t0 = 0; raf = requestAnimationFrame(run); } } };
+    const hand = () => { if (!auto) return void (on && !raf && sync()); read(); auto = false; v = DRIFT; sync(); };
+    function run(t) { raf = 0; if (!on || auto) return; const dt = Math.min(.05, (t - (t0 || t)) / 1000), aim = paused ? 0 : over ? DRIFT * .25 : DRIFT; t0 = t;
+      if (drag) { x += pend; pend = 0; } else if (goal !== null) { const d = goal - x; x += d * (1 - Math.exp(-dt * 7)); v = 0; if (Math.abs(d) < .5) goal = null; } else { v += (aim - v) * (1 - Math.exp(-dt * 2.8)); x += v * dt; }
+      put(); if (!drag && goal === null && Math.abs(v - aim) < .8) { if (paused) return; if (!over) { auto = true; return sync(); } }
+      raf = requestAnimationFrame(run); }
+    const grab = e => { hand(); drag = true; goal = null; v = 0; pend = 0; lastX = e.clientX; lastT = e.timeStamp; belt.classList.add('drag'); try { belt.setPointerCapture(e.pointerId); } catch {} sync(); };
+    belt.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; if (e.pointerType === 'mouse') return grab(e); down = { x: e.clientX, y: e.clientY }; if (!auto && Math.abs(v) > 150) v = 0; });   // a finger scrolling past never stops the belt, only a sideways drag does
+    belt.addEventListener('pointermove', e => { if (!drag) { if (down && Math.abs(e.clientX - down.x) > TH && Math.abs(e.clientX - down.x) > Math.abs(e.clientY - down.y)) grab(e); return; } const dx = e.clientX - lastX, dt = Math.max(1, e.timeStamp - lastT); pend += dx; v = mix(v, dx / dt * 1000, .45); lastX = e.clientX; lastT = e.timeStamp; });
+    const up = e => { down = null; if (!drag) return; drag = false; x += pend; pend = 0; belt.classList.remove('drag'); if (e.timeStamp - lastT > 90) v = 0; v = cl(v, -3200, 3200); };
+    belt.addEventListener('pointerup', up); belt.addEventListener('pointercancel', up); belt.addEventListener('lostpointercapture', e => { if (e.target === belt) up(e); });   // a card losing the finger to the belt is the start of a drag, not the end
+    belt.addEventListener('dragstart', e => e.preventDefault()); belt.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; hand(); } }); belt.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { over = false; hand(); } });
+    const step = d => { hand(); goal = (goal ?? x) - d * Math.min(460, innerWidth * .8); sync(); };
     $('#rv-next').onclick = () => step(1); $('#rv-prev').onclick = () => step(-1);
     belt.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } });
-    play.onclick = () => { paused = !paused; play.setAttribute('aria-pressed', String(paused)); play.setAttribute('aria-label', paused ? 'Play the moving reviews' : 'Pause the moving reviews'); };
-    new IntersectionObserver(e => { on = e[0].isIntersecting; if (on) { t0 = 0; requestAnimationFrame(run); } }).observe(belt);
-    function run(t) { if (!on) return; const dt = Math.min(.05, (t - (t0 || t)) / 1000); t0 = t; sp = mix(sp, paused ? 0 : over ? DRIFT * .25 : DRIFT, 1 - Math.exp(-dt * 4));
-      if (!drag) { if (goal !== null) { const d = goal - x; x += d * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < .6) goal = null; } else { v *= Math.exp(-dt * 2.6); if (Math.abs(v) < 4) v = 0; x += (v + sp * (1 - cl(Math.abs(v) / 300))) * dt; } }
-      if (half) { while (x <= -half) { x += half; if (goal !== null) goal += half; } while (x > 0) { x -= half; if (goal !== null) goal -= half; } }
-      ul.style.transform = `translate3d(${x}px,0,0)`; requestAnimationFrame(run); } })();
+    play.onclick = () => { paused = !paused; hand(); play.setAttribute('aria-pressed', String(paused)); play.setAttribute('aria-label', paused ? 'Play the moving reviews' : 'Pause the moving reviews'); };
+    build(); onSize(build); D.fonts && D.fonts.ready.then(build);
+    new IntersectionObserver(e => { on = e[0].isIntersecting; read(); sync(); }, { rootMargin: '120px 0px' }).observe(belt); })();
 
   /* ---- services: walk sideways through the shop ---- */
-  (() => { const s = $('#services'), t = $('.track', s); let far = 0; const head = $('.svc-h', t); const fit = () => { if (small()) t.before(head); else t.prepend(head); if (small() || calm) { s.style.height = ''; far = 0; t.style.transform = ''; return; } far = t.scrollWidth - innerWidth; s.style.height = `${far + innerHeight}px`; kick(); };
-    if (calm) { t.style.overflowX = 'auto'; t.style.width = 'auto'; } fit(); addEventListener('resize', fit); addEventListener('load', fit); D.fonts && D.fonts.ready.then(fit); scene(s, p => { if (far) t.style.transform = `translate3d(${-p * far}px,0,0)`; }); })();
+  (() => { const s = $('#services'), t = $('.track', s); let far = 0; const head = $('.svc-h', t); const fit = () => { if (small()) t.before(head); else t.prepend(head); if (small() || calm) { s.style.height = ''; far = 0; t.style.transform = ''; return; } far = t.scrollWidth - innerWidth; s.style.height = `${far + V}px`; measure(); };
+    if (calm) { t.style.overflowX = 'auto'; t.style.width = 'auto'; } fit(); onSize(fit); addEventListener('load', fit); D.fonts && D.fonts.ready.then(fit); scene(s, p => { if (far) { const d = devicePixelRatio || 1; t.style.transform = `translate3d(${Math.round(-p * far * d) / d}px,0,0)`; } }); })();
 
   /* ---- puppy: before and after ---- */
   (() => { const c = $('#cmp'), r = $('input', c); const set = v => c.style.setProperty('--x', v + '%'); r.addEventListener('input', () => set(r.value));
@@ -146,5 +173,8 @@
     load.addEventListener('click', () => tl.timeScale(4));
     setTimeout(() => { if (load.isConnected) { off(); if (!settled) settle(); } }, 8000); })();
 
-  (function loop() { if (dirty) { dirty = false; frame(); } requestAnimationFrame(loop); })();
+  // touch screens report scroll in uneven steps, so scenes glide toward the finger; Lenis already does this for a mouse wheel
+  measure(); requestAnimationFrame(function loop(t) { const dt = Math.min(.05, (t - (lt || t)) / 1000); lt = t;
+    if (dirty) { const y = scrollY, gap = y - sy; sy = !touch || calm || Math.abs(gap) < .3 || Math.abs(gap) > V * 2.5 ? y : sy + gap * (1 - Math.exp(-dt * 16)); dirty = sy !== y; frame(sy); ticks.forEach(f => { if (f(dt, t)) dirty = true; }); }
+    requestAnimationFrame(loop); });
 })();

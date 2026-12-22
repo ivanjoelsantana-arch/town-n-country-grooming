@@ -54,8 +54,8 @@ ${L.tubBody.replace(/(<path class="panel"[^>]*\/>)/, `$1${cover}`)}${L.rim}${L.b
 <link rel="preload" as="image" href="${A}/hero.webp" imagesrcset="${A}/hero-s.webp 1000w, ${A}/hero.webp 2000w" imagesizes="100vw">
 <style>:root{${css};--bg:var(--porcelain);--accent:var(--rasp)}</style>
 <link rel="stylesheet" href="_shared/premium2.css"><link rel="stylesheet" href="salon.css">
-<script>document.documentElement.classList.add('js')</script>
-<noscript><style>.load,.lens,.suds,.leash,.ctl{display:none!important}[data-reveal]{opacity:1!important;transform:none!important}.hero{height:100svh}.mirror{right:clamp(28px,7.5vw,150px);bottom:9vh;height:min(76vh,54vw);aspect-ratio:.68;border-radius:999px 999px 6px 6px}.glass{border-radius:999px 999px 2px 2px}.story,.mo{height:auto}.story .pin{position:relative;height:auto}.beats,.beat{position:relative}.beat{margin-bottom:60px;padding-top:50px}.mo h2{opacity:1}.belt,.track{overflow-x:auto}.track{width:auto}</style></noscript>
+<script>(d=>{d.classList.add('js');/* iPads and phones keep Safari's own scrolling: no smooth-scroll library there */if(matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&/Mac|iP/.test(navigator.platform))){d.classList.add('touch');Object.defineProperty(window,'Lenis',{get(){},set(){}})}})(document.documentElement)</script>
+<noscript><style>.load,.lens,.suds,.leash,.ctl{display:none!important}[data-reveal]{opacity:1!important;transform:none!important}.hero{height:100svh}.m-edge,.m-shadow{display:none}.glass{inset:auto clamp(28px,7.5vw,150px) 9vh auto;height:min(76vh,50vw);aspect-ratio:.68;border:12px solid var(--porcelain);border-radius:999px 999px 6px 6px}.glass img{width:100%;height:100%;object-fit:cover;object-position:33% 14%}.story,.mo{height:auto}.story .pin{position:relative;height:auto}.beats,.beat{position:relative}.beat{margin-bottom:60px;padding-top:50px}.mo h2{opacity:1}.belt,.track{overflow-x:auto}.track{width:auto}</style></noscript>
 <script type="application/ld+json">${JSON.stringify(ld)}</script></head><body>
 <a class="skip" href="#main">Skip to content</a>
 ${loader}
@@ -68,7 +68,7 @@ ${loader}
 <div class="hero-sub"><p>${c.hero.sub}</p><div class="cta">${call()}<a class="txt" href="#worries">${c.hero.cta2}</a></div>
 <ul class="proof">${c.proof.map(p => `<li><b>${p.b}</b><span>${p.s}</span></li>`).join('')}</ul></div></div>
 <div class="slot" id="slot"></div>
-<div class="mirror" id="mirror"><div class="glass"><img src="${A}/hero.webp" srcset="${A}/hero-s.webp 1000w, ${A}/hero.webp 2000w" sizes="100vw" width="2000" height="2016" alt="A smiling bulldog in the salon tub with pink shampoo foam on his head" fetchpriority="high" draggable="false"></div></div>
+<div class="mirror" id="mirror"><i class="m-shadow"></i><i class="m-edge"></i><div class="glass"><img src="${A}/hero.webp" srcset="${A}/hero-s.webp 1000w, ${A}/hero.webp 2000w" sizes="100vw" width="2000" height="2016" alt="A smiling bulldog in the salon tub with pink shampoo foam on his head" fetchpriority="high" draggable="false"><i class="dim"></i></div></div>
 <p class="hero-cap" id="hero-cap">${c.hero.full}</p><canvas class="suds" id="suds" aria-hidden="true"></canvas></div></section>
 
 <section class="story" id="story"><div class="pin"><div class="tiles"></div>
